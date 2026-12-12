@@ -143,7 +143,7 @@ class $modify(CodesEditorUI, EditorUI) {
         req.header("x-api-key", apiKey());
         req.header("anthropic-version", "2023-06-01");
         req.header("content-type", "application/json");
-        req.timeout(std::chrono::seconds(120));
+        req.timeout(asp::Duration::fromSecs(120));
         req.bodyJSON(body);
 
         m_fields->m_request.spawn(req.post("https://api.anthropic.com/v1/messages"),
