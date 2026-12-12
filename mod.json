@@ -4,8 +4,16 @@
         "android": "2.2091"
     },
     "id": "bokubus.codes",
-    "name": "Codes",
-    "version": "v1.1.0",
+    "name": "AI construction",
+    "version": "v1.2.0",
     "developer": "Bokubus",
-    "description": "Crea y decora niveles por palabras clave."
+    "description": "Decora con IA y crea niveles con IA",
+    "settings": {
+        "api-key": {
+            "type": "string",
+            "name": "Clave API de Claude",
+            "description": "De pago y solo para adultos. No la compartas. Vacio = sin IA.",
+            "default": ""
+        }
+    }
 }
