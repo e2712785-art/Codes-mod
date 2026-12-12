@@ -219,6 +219,61 @@ static std::string buildLevel(std::string const& text, int level, float start) {
     return out;
 }
 
+// ---------- Triggers ----------
+// Convierte una frase en un trigger. Devuelve "" si no la entiende.
+static std::string buildTrigger(std::string const& text, float x) {
+    auto list = words(text);
+    auto word = [&](char const* w) { return std::find(list.begin(), list.end(), w) != list.end(); };
+    auto number = [&](char const* key, int fallback) {
+        auto pos = text.find(key);
+        if (pos == std::string::npos) return fallback;
+        pos += std::string(key).size();
+        while (pos < text.size() && text[pos] == ' ') pos++;
+        int value = 0, digits = 0;
+        while (pos < text.size() && std::isdigit(static_cast<unsigned char>(text[pos])) && digits < 4) {
+            value = value * 10 + (text[pos++] - '0');
+            digits++;
+        }
+        return digits ? value : fallback;
+    };
+    int group = std::clamp(number("grupo", 1), 1, 9999);
+    int seconds = std::clamp(number("en", 1), 0, 60);
+    int r = 255, g = 255, b = 255;
+    if (word("rojo")) { g = 0; b = 0; }
+    else if (word("azul")) { r = 0; g = 80; }
+    else if (word("verde")) { r = 0; b = 60; }
+    else if (word("morado")) { r = 160; g = 0; }
+    else if (word("amarillo")) { b = 0; }
+    else if (word("naranja")) { g = 130; b = 0; }
+    else if (word("negro")) { r = 0; g = 0; b = 0; }
+    auto head = [&](int id) { return fmt::format("1,{},2,{},3,315", id, x); };
+
+    if (word("mover")) {
+        int amount = std::clamp(number("arriba", number("abajo", number("izquierda", number("derecha", 3)))), 0, 100) * 30;
+        int dx = word("izquierda") ? -amount : (word("derecha") ? amount : 0);
+        int dy = word("abajo") ? -amount : (dx == 0 ? amount : 0);
+        return head(901) + fmt::format(",28,{},29,{},10,{},51,{};", dx, dy, seconds, group);
+    }
+    if (word("girar") || word("rotar")) {
+        return head(1346) + fmt::format(",68,{},10,{},51,{},71,{};", number("grados", 360), seconds, group, group);
+    }
+    if (word("temblor") || word("vibrar")) {
+        return head(1520) + fmt::format(",75,{},10,{};", std::clamp(number("fuerza", 3), 1, 20), seconds);
+    }
+    if (word("ocultar") || word("desaparecer")) return head(1007) + fmt::format(",35,0,10,{},51,{};", seconds, group);
+    if (word("mostrar") || word("aparecer")) return head(1007) + fmt::format(",35,1,10,{},51,{};", seconds, group);
+    if (word("desactivar")) return head(1049) + fmt::format(",51,{};", group);
+    if (word("activar")) return head(1049) + fmt::format(",51,{},56,1;", group);
+    int channel = word("fondo") ? 1000 : (word("suelo") ? 1001 : std::clamp(number("canal", 1), 1, 999));
+    if (word("pulso")) {
+        return head(1006) + fmt::format(",7,{},8,{},9,{},45,0.1,46,0.1,47,{},51,{};", r, g, b, seconds, channel);
+    }
+    if (word("color") || word("fondo") || word("suelo")) {
+        return head(899) + fmt::format(",7,{},8,{},9,{},10,{},23,{},35,1;", r, g, b, seconds, channel);
+    }
+    return "";
+}
+
 class DifficultyPopup : public Popup {
 protected:
     Function<void(int)> m_done;
@@ -269,6 +324,12 @@ class $modify(CodesEditorUI, EditorUI) {
             ButtonSprite::create("Decorar"), this, menu_selector(CodesEditorUI::onDeco));
         make->setPosition({-60, 0});
         deco->setPosition({60, 0});
+        auto trig = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Trigger"), this, menu_selector(CodesEditorUI::onTrigger));
+        make->setPosition({-120, 0});
+        deco->setPosition({5, 0});
+        trig->setPosition({120, 0});
+        menu->addChild(trig);
         menu->addChild(make);
         menu->addChild(deco);
         menu->setScale(0.7f);
@@ -290,6 +351,26 @@ class $modify(CodesEditorUI, EditorUI) {
                 m_editorLayer->createObjectsFromString(data, false, false);
                 Notification::create("Nivel creado. Pruebalo", NotificationIcon::Success)->show();
             })->show();
+        })->show();
+    }
+
+    void onTrigger(CCObject*) {
+        if (!unlocked()) return askCode();
+        // se coloca en la seleccion o, si no hay, en el centro de la pantalla
+        auto layer = m_editorLayer->m_objectLayer;
+        float x = (CCDirector::get()->getWinSize().width / 2 - layer->getPositionX()) / layer->getScale();
+        auto selected = this->getSelectedObjects();
+        if (selected && selected->count() > 0) {
+            x = static_cast<GameObject*>(selected->objectAtIndex(0))->getPositionX();
+        }
+        TextPopup::create("Trigger", "Ej: mover grupo 1 arriba 3 en 2", [this, x](std::string input) {
+            auto data = buildTrigger(lower(input), x);
+            if (data.empty()) {
+                Notification::create("No lo entiendo", NotificationIcon::Error)->show();
+                return;
+            }
+            m_editorLayer->createObjectsFromString(data, false, false);
+            Notification::create("Trigger puesto", NotificationIcon::Success)->show();
         })->show();
     }
 
