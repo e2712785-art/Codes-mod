@@ -5,15 +5,7 @@
     },
     "id": "bokubus.codes",
     "name": "AI construction",
-    "version": "v1.2.0",
+    "version": "v1.3.0",
     "developer": "Bokubus",
-    "description": "Decora con IA y crea niveles con IA",
-    "settings": {
-        "api-key": {
-            "type": "string",
-            "name": "Clave API de Claude",
-            "description": "De pago y solo para adultos. No la compartas. Vacio = sin IA.",
-            "default": ""
-        }
-    }
+    "description": "Crea y decora niveles por palabras clave (sin IA)."
 }

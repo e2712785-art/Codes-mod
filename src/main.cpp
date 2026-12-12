@@ -4,9 +4,6 @@
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
-#include <Geode/utils/web.hpp>
-#include <Geode/utils/async.hpp>
-#include <sstream>
 #include <algorithm>
 #include <cctype>
 
@@ -20,7 +17,7 @@ static bool has(std::string const& text, char const* word) {
     return text.find(word) != std::string::npos;
 }
 static bool unlocked() {
-    return Mod::get()->getSavedValue<bool>("unlocked", false);
+    return Mod::get()->getSavedValue<bool>("unlocked-v2", false);
 }
 
 class TextPopup : public Popup {
@@ -37,7 +34,7 @@ protected:
         m_input->setMaxCharCount(60);
         m_mainLayer->addChildAtPosition(m_input, Anchor::Center, ccp(0, 8));
         auto ok = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("OK"), this, menu_selector(TextPopup::onOk));
+            ButtonSprite::create("Confirmar"), this, menu_selector(TextPopup::onOk));
         m_buttonMenu->addChildAtPosition(ok, Anchor::Center, ccp(0, -45));
         return true;
     }
@@ -59,8 +56,8 @@ public:
 
 static void askCode() {
     TextPopup::create("Codes", "Escribe el codigo", [](std::string text) {
-        if (lower(text) == "coden/a") {
-            Mod::get()->setSavedValue("unlocked", true);
+        if (lower(text) == "antibot50") {
+            Mod::get()->setSavedValue("unlocked-v2", true);
             Notification::create("Desbloqueado", NotificationIcon::Success)->show();
         } else {
             Notification::create("Codigo incorrecto", NotificationIcon::Error)->show();
@@ -93,92 +90,18 @@ static std::string theme(std::string const& text, float x) {
 }
 
 
-static std::string apiKey() {
-    return Mod::get()->getSettingValue<std::string>("api-key");
-}
-
-// Convierte lineas "id,columna,fila" en objetos. Ignora todo lo que no sea valido.
-static std::string parseObjects(std::string const& answer, float startX, bool onlyDeco) {
-    std::istringstream lines(answer);
-    std::string line, out;
-    int total = 0;
-    while (std::getline(lines, line) && total < 2000) {
-        std::istringstream parts(line);
-        int id, col, row;
-        char c1, c2;
-        if (!(parts >> id >> c1 >> col >> c2 >> row) || c1 != ',' || c2 != ',') continue;
-        bool solid = id == 1 || id == 8;
-        bool deco = (id >= 50 && id <= 54) || (id >= 85 && id <= 87);
-        if (!(deco || (solid && !onlyDeco))) continue;
-        if (col < 0 || col > 1000 || row < 0 || row > 40) continue;
-        out += object(id, startX + col * 30, row * 30 + 15.f, deco ? 1 : 0);
-        total++;
-    }
-    return out;
-}
-
 class $modify(CodesEditorUI, EditorUI) {
-    struct Fields {
-        async::TaskHolder<web::WebResponse> m_request;
-        bool m_busy = false;
-    };
-
-    void askClaude(std::string prompt, std::string colors, float startX, bool onlyDeco) {
-        if (m_fields->m_busy) {
-            Notification::create("Espera, la IA sigue trabajando")->show();
-            return;
-        }
-        m_fields->m_busy = true;
-        Notification::create("Claude esta pensando...")->show();
-
-        matjson::Value message;
-        message["role"] = "user";
-        message["content"] = prompt;
-        matjson::Value body;
-        body["model"] = "claude-haiku-5-5";
-        body["max_tokens"] = 8000;
-        body["messages"] = std::vector<matjson::Value>{ message };
-
-        auto req = web::WebRequest();
-        req.header("x-api-key", apiKey());
-        req.header("anthropic-version", "2023-06-01");
-        req.header("content-type", "application/json");
-        req.timeout(asp::Duration::fromSecs(120));
-        req.bodyJSON(body);
-
-        m_fields->m_request.spawn(req.post("https://api.anthropic.com/v1/messages"),
-            [this, colors, startX, onlyDeco](web::WebResponse res) {
-                m_fields->m_busy = false;
-                if (!res.ok()) {
-                    auto msg = fmt::format("Error de la IA ({}). Revisa tu clave y saldo", res.code());
-                    Notification::create(msg, NotificationIcon::Error)->show();
-                    return;
-                }
-                std::string answer;
-                auto json = res.json().unwrapOr(matjson::Value());
-                for (auto const& block : json["content"]) {
-                    answer += block["text"].asString().unwrapOr("");
-                }
-                auto objects = parseObjects(answer, startX, onlyDeco);
-                if (objects.empty()) {
-                    Notification::create("La IA no devolvio objetos", NotificationIcon::Error)->show();
-                    return;
-                }
-                m_editorLayer->createObjectsFromString(colors + objects, false, false);
-                Notification::create("Listo", NotificationIcon::Success)->show();
-            });
-    }
     bool init(LevelEditorLayer* editor) {
         if (!EditorUI::init(editor)) return false;
         auto size = CCDirector::get()->getWinSize();
         auto menu = CCMenu::create();
         menu->setPosition({size.width / 2, size.height - 55});
         auto make = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("Crear"), this, menu_selector(CodesEditorUI::onMake));
+            ButtonSprite::create("Construir"), this, menu_selector(CodesEditorUI::onMake));
         auto deco = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("DC"), this, menu_selector(CodesEditorUI::onDeco));
-        make->setPosition({-40, 0});
-        deco->setPosition({40, 0});
+            ButtonSprite::create("Decorar"), this, menu_selector(CodesEditorUI::onDeco));
+        make->setPosition({-60, 0});
+        deco->setPosition({60, 0});
         menu->addChild(make);
         menu->addChild(deco);
         menu->setScale(0.7f);
@@ -204,14 +127,6 @@ class $modify(CodesEditorUI, EditorUI) {
             }
             start = static_cast<int>(start / 30) * 30 + 15.f;
 
-            if (!apiKey().empty()) {
-                auto prompt = "Disena un nivel de Geometry Dash (solo modo cubo, velocidad normal) segun esta peticion: " + input +
-                    "\nResponde SOLO lineas con formato id,columna,fila (enteros). ids: 1=bloque, 8=pincho, 50-54 y 85-87=decoracion. "
-                    "Fila 0 es el suelo. Nunca mas de 3 pinchos seguidos, deja al menos 4 columnas libres entre obstaculos. "
-                    "La decoracion va en filas 4 a 10. Maximo 500 lineas.";
-                this->askClaude(prompt, theme(text, start - 150), start, false);
-                return;
-            }
             std::string data = theme(text, start - 150);
             float x = start;
             for (int i = 0; i < groups; i++) {
@@ -240,17 +155,6 @@ class $modify(CodesEditorUI, EditorUI) {
             auto text = lower(input);
             float minX = points[0].x;
             for (auto const& p : points) minX = std::min(minX, p.x);
-            if (!apiKey().empty()) {
-                auto prompt = "Decora una estructura de Geometry Dash con este estilo: " + input +
-                    "\nBloques de la estructura (columna,fila):\n";
-                for (size_t n = 0; n < points.size() && n < 400; n++) {
-                    prompt += fmt::format("{},{}\n", static_cast<int>((points[n].x - minX) / 30), static_cast<int>(points[n].y / 30));
-                }
-                prompt += "Responde SOLO lineas con formato id,columna,fila (enteros). ids permitidos: 50-54 y 85-87 (decoracion). "
-                    "Coloca la decoracion alrededor de la estructura sin tapar el camino. Maximo 400 lineas.";
-                this->askClaude(prompt, theme(text, minX - 60), minX, true);
-                return;
-            }
             std::string data = theme(text, minX - 60);
             int i = 0;
             for (auto const& p : points) {
