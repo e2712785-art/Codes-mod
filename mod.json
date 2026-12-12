@@ -1,0 +1,16 @@
+{
+    "geode": "6.1.0",
+    "gd": { "android": "2.2091" },
+    "id": "bokubus.codes",
+    "name": "Codes",
+    "version": "v1.0.0",
+    "developer": "Bokubus",
+    "description": "Boton Codes con codigo enviado al correo.",
+    "settings": {
+        "script-url": {
+            "type": "string",
+            "name": "URL del script",
+            "default": ""
+        }
+    }
+}
