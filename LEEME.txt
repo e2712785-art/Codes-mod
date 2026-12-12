@@ -1,21 +1,3 @@
-MOD "CODES" (sin probar ni compilar)
-
-1. SERVIDOR (hazlo con ayuda de un adulto)
-   - Entra en script.google.com y crea un proyecto.
-   - Pega el contenido de servidor/Code.gs y guarda.
-   - Implementar > Nueva implementacion > Aplicacion web.
-     Ejecutar como: tu. Acceso: cualquier usuario.
-   - Autoriza el envio de correo y copia la URL que acaba en /exec.
-   - No publiques esa URL: cualquiera que la tenga puede hacer que se envien correos desde tu cuenta.
-
-2. COMPILAR
-   - Crea un repositorio en GitHub y sube TODO esto, incluida la carpeta .github.
-   - En la pestana Actions espera a que termine y descarga "mod".
-   - Dentro esta el archivo .geode.
-
-3. INSTALAR
-   - Copia el .geode a la carpeta de mods de Geode y reinicia el juego.
-   - En los ajustes del mod pega la URL del paso 1.
-   - En el menu principal pulsa Codes.
-
-Si al compilar sale un error en rojo, copialo y pegalo en el chat.
+Codigo: CodeN/A
+Editor: boton Crear (ej: dificil fuego largo) y boton DC (selecciona y decora).
+No usa IA ni internet.
