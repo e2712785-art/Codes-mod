@@ -317,7 +317,9 @@ class $modify(CodesEditorUI, EditorUI) {
         if (!EditorUI::init(editor)) return false;
         auto size = CCDirector::get()->getWinSize();
         auto menu = CCMenu::create();
-        menu->setPosition({size.width / 2, size.height - 55});
+        menu->ignoreAnchorPointForPosition(false);
+        menu->setContentSize({0.f, 0.f});
+        menu->setPosition({size.width / 2, size.height - 62});
         auto make = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("Construir"), this, menu_selector(CodesEditorUI::onMake));
         auto deco = CCMenuItemSpriteExtra::create(
